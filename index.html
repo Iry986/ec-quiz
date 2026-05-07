@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EC Knowledge Quiz</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+        .container { max-width: 700px; margin: 0 auto; }
+        .header { text-align: center; padding: 30px 0; }
+        .header h1 {
+            font-size: 1.8rem; margin-bottom: 10px;
+            background: linear-gradient(to right, #e94560, #f5a623);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .header p { color: #aaa; font-size: 0.95rem; }
+        .score-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 15px 20px; margin-bottom: 25px;
+        }
+        .score-bar span { font-size: 0.9rem; color: #ccc; }
+        .score-bar .score-num { font-size: 1.3rem; font-weight: bold; color: #4ecca3; }
+        .progress-bar {
+            width: 100%; height: 6px; background: rgba(255,255,255,0.1);
+            border-radius: 3px; margin-bottom: 25px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: linear-gradient(to right, #e94560, #f5a623);
+            border-radius: 3px; transition: width 0.4s ease;
+        }
+        .question-card {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px; padding: 30px; margin-bottom: 20px;
+        }
+        .question-num { font-size: 0.8rem; color: #e94560; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 25px; }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            display: block; width: 100%; padding: 16px 20px;
+            background: rgba(255,255,255,0.03); border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 12px; color: #fff; font-size: 1rem; text-align: left;
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .option-btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.3); transform: translateX(5px); }
+        .option-btn.correct { background: rgba(78,204,163,0.2); border-color: #4ecca3; }
+        .option-btn.wrong { background: rgba(233,69,96,0.2); border-color: #e94560; }
+        .option-btn.disabled { pointer-events: none; opacity: 0.6; }
+        .option-btn.show-correct { background: rgba(78,204,163,0.15); border-color: #4ecca3; }
+        .explanation {
+            margin-top: 15px; padding: 15px; background: rgba(78,204,163,0.1);
+            border-left: 3px solid #4ecca3; border-radius: 8px;
+            font-size: 0.9rem; line-height: 1.5; color: #ccc; display: none;
+        }
+        .explanation.show { display: block; }
+        .next-btn {
+            display: none; width: 100%; padding: 16px;
+            background: linear-gradient(135deg, #e94560, #f5a623);
+            border: none; border-radius: 12px; color: #fff;
+            font-size: 1.05rem; font-weight: 600; cursor: pointer; margin-top: 20px;
+        }
+        .next-btn:hover { transform: scale(1.02); opacity: 0.9; }
+        .next-btn.show { display: block; }
+        .results-card { text-align: center; padding: 40px 30px; }
+        .results-card h2 { font-size: 1.6rem; margin-bottom: 10px; }
+        .results-score {
+            font-size: 3.5rem; font-weight: bold;
+            background: linear-gradient(to right, #4ecca3, #f5a623);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin: 20px 0;
+        }
+        .results-message { color: #aaa; margin-bottom: 30px; font-size: 1rem; }
+        .results-buttons { display: flex; flex-direction: column; gap: 12px; }
+        .results-buttons button {
+            padding: 16px; border-radius: 12px; font-size: 1rem;
+            font-weight: 600; cursor: pointer; border: none;
+        }
+        .results-buttons button:hover { transform: scale(1.02); }
+        .btn-primary { background: linear-gradient(135deg, #e94560, #f5a623); color: #fff; }
+        .btn-secondary { background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.2) !important; color: #fff; }
+        .review-section { margin-top: 20px; }
+        .review-item {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 20px; margin-bottom: 15px;
+        }
+        .review-item.was-correct { border-left: 4px solid #4ecca3; }
+        .review-item.was-wrong { border-left: 4px solid #e94560; }
+        .review-q { font-weight: 600; margin-bottom: 8px; }
+        .review-answer { font-size: 0.9rem; color: #4ecca3; margin-bottom: 5px; }
+        .review-yours { font-size: 0.85rem; color: #e94560; }
+        .review-explanation {
+            font-size: 0.85rem; color: #aaa; margin-top: 10px;
+            padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); line-height: 1.5;
+        }
+        .start-screen { text-align: center; padding: 60px 20px; }
+        .start-screen h1 {
+            font-size: 2rem; margin-bottom: 15px;
+            background: linear-gradient(to right, #e94560, #f5a623);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .start-screen p { color: #aaa; margin-bottom: 30px; line-height: 1.6; }
+        .start-btn {
+            padding: 18px 50px; background: linear-gradient(135deg, #e94560, #f5a623);
+            border: none; border-radius: 12px; color: #fff;
+            font-size: 1.1rem; font-weight: 700; cursor: pointer;
+        }
+        .start-btn:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+<div class="container" id="app"></div>
+<script>
+const BANK = [
+    {q:"Employee Central (EC) is best described as:",o:["A talent module for Learning and Performance","The core HR system / HR information system in SAP SuccessFactors","A payroll-only engine","A reporting-only tool"],c:1,e:"EC is the main HR database where the official employee record lives."},
+    {q:"Which statement best matches the EC vs Employee Profile (EP) split?",o:["EC drives Talent & Learning; EP drives core HR admin","EC drives core HR administration/transactions; EP drives Talent & Learning processes","Both drive only reporting","EP replaces EC when EC is enabled"],c:1,e:"EC = HR reality (hire, job changes, pay). EP = talent profile view used by Talent/Learning."},
+    {q:"Which one is effective-dated?",o:["Employee Profile","Employee Central","Neither","Both"],c:1,e:"EC stores every change with a date — past, present, and future."},
+    {q:"\"Snapshot data\" refers to:",o:["Employee Central","Employee Profile","Country-specific data structure","Alerts & Notifications"],c:1,e:"EP shows a photo of the current state, not a full timeline."},
+    {q:"EC is based on:",o:["Employment records based on User ID","Person and employment records","Performance forms","Only position records"],c:1,e:"EC is built around the person + their employment details."},
+    {q:"EP is based on:",o:["Person and employment records","Employment records based on User ID","Payroll clusters","Foundation object records only"],c:1,e:"EP is tied to User ID — the profile page connected to your login."},
+    {q:"Primary data sources for EC include:",o:["Only talent processes","Imports and manual entry, including self-service transactions","Only external HRIS","Only EP synchronization"],c:1,e:"EC is filled by imports (bulk) and manual/self-service changes."},
+    {q:"When EC is enabled, EP data is:",o:["Never synchronized","Synchronized from EC plus data derived from talent processes","Replaced by payroll results","Only imported from external HRIS"],c:1,e:"EC pushes core facts into EP; EP also stores talent-derived data."},
+    {q:"Without EC, EP data comes from:",o:["EC synchronization only","A subset imported from external HRIS plus talent-derived data","Job Information HRIS elements","Corporate data model only"],c:1,e:"Without EC, EP gets data from external HRIS + talent modules."},
+    {q:"Multiple employment is allowed in EC:",o:["Yes","No","Only for contractors","Only if EP is disabled"],c:0,e:"EC supports multiple employment relationships for one person."},
+    {q:"Multiple employment is allowed in EP:",o:["Yes","No","Only when EC is enabled","Not stated"],c:0,e:"Both EC and EP support multiple employment."},
+    {q:"Data model listed for EP:",o:["Corporate + Country-Specific Corporate Data Model","Succession Data Model","Country-Specific Corporate Data Model only","MDF Data Model"],c:1,e:"EP uses the Succession Data Model (supports talent/learning)."},
+    {q:"Data models listed for EC include:",o:["Succession + Country-Specific Succession Data Model, and Corporate + Country-Specific Corporate Data Model","Only Succession Data Model","Only Corporate Data Model","Only payroll data models"],c:0,e:"EC uses both succession and corporate data models."},
+    {q:"Which item is in the EC Core key feature list?",o:["Position Management","Effective-dated transactions","Payroll Posting","Learning Assignments"],c:1,e:"Effective-dated transactions is EC's core feature."},
+    {q:"\"Process future-dated and/or retroactive HR transactions…\" describes:",o:["Self-Service","Effective-dated transactions","Alerts & Notifications","Country-specific info"],c:1,e:"EC handles future-dated and retroactive changes with dates."},
+    {q:"\"Users can access and update info for which they have permissions\" describes:",o:["Workflow automation","Self-Service","Mass Changes","Country-specific info"],c:1,e:"Self-service with permission rules."},
+    {q:"Tracking employee status/transfers/changes is done using:",o:["Pay Grades","Event reasons","Org chart snapshots","Report templates"],c:1,e:"Event reasons label lifecycle changes consistently."},
+    {q:"\"Triggering/routing/historical tracking\" describes:",o:["Workflow automation","Mass Changes","Alerts & Notifications","Country-specific info"],c:0,e:"Workflow automation routes changes for approval and tracks steps."},
+    {q:"Mass Changes are mainly for:",o:["Translating labels","Changing job info/job relationships for a selected group of employees","Configuring data models","Storing bank details"],c:1,e:"Mass Changes = bulk edit for a group of employees."},
+    {q:"Alerts and Notifications are for:",o:["Manager reassignment across company","To-Do alerts + email notifications when a period approaches its end","Payroll reminders only","System error popups only"],c:1,e:"Time-based reminders so people don't forget deadlines."},
+    {q:"Country-specific Information means:",o:["Translations only","Country-specific data structure","Payroll only","Learning items by country"],c:1,e:"EC handles local HR field/rule differences per country."},
+    {q:"Which is NOT in the key feature list?",o:["Mass Changes","Workflow automation","Alerts & Notifications","Position Management"],c:3,e:"Position Management is separate from the core feature list."},
+    {q:"EC data is split into:",o:["Payroll and benefits","Personal data and employment data","Time and expenses","Learning and performance"],c:1,e:"Personal = who you are. Employment = how/where you work."},
+    {q:"Best example of personal data:",o:["Department","Date of birth","Manager change","Pay structure"],c:1,e:"Date of birth describes the person, not the job."},
+    {q:"Best example of employment data:",o:["Address","Date of birth","Job / position / pay / manager","Passport number"],c:2,e:"Job + position + pay + manager = employment data."},
+    {q:"Effective-dated means:",o:["Old data is overwritten","Every change has a start date; you can see past/current/future","Only current data exists","Only future data exists"],c:1,e:"You add a new version with a date; history stays."},
+    {q:"Which HR processes are listed as managed in EC?",o:["Hiring, job changes, compensation changes, leave of absence, termination","Recruiting only","Payroll and time only","Reporting only"],c:0,e:"EC manages the full employee lifecycle."},
+    {q:"Best statement about changes in EC:",o:["Delete old records and replace","Overwrite old data without dates","Create changes with dates; old data stays","History isn't possible"],c:2,e:"You don't overwrite — you add a new dated version."},
+    {q:"Best statement about dependency on EC data quality:",o:["Other modules don't care","If EC data is wrong, downstream is wrong","EC affects only Learning","EC affects only Payroll"],c:1,e:"EC is the source of truth for all downstream processes."},
+    {q:"Why does \"structured objects, not free text\" matter?",o:["It prevents event reasons","It enables automation, reporting, integrations","It disables self-service","It makes EP effective-dated"],c:1,e:"Structured = consistent values → automation, clean reports, integrations work."},
+    {q:"Which statement best describes the role of Employee Central within SAP SuccessFactors HCM Suite?",o:["It mainly stores learning assignments and performance forms","It acts as the core HR solution for employee and organizational data","It manages payroll calculations and tax results directly","It replaces the need for foundation and HR objects"],c:1,e:"Employee Central is the core HR solution storing employee and organizational data."},
+    {q:"A company wants to store departments, divisions, legal entities, job structures, and pay structures in Employee Central. Which concept best fits this requirement?",o:["HR Objects","Succession Data Model comments","Role-Based Permissions","Foundation Objects"],c:3,e:"These are examples of Foundation Objects."},
+    {q:"Which example is most clearly an HR Object rather than a Foundation Object?",o:["National ID","Legal Entity","Business Unit","Pay Range"],c:0,e:"HR Objects store employee-specific details like national ID."},
+    {q:"A manager updates information for a team member, but the system allows the change only if the manager has the correct access. Which concept explains this behavior?",o:["Corporate Data Model","Country-Specific Corporate Data Model","Self-service controlled by Role-Based Permissions","Data Type Definition validation"],c:2,e:"Self-service access is controlled through Role-Based Permissions."},
+    {q:"Which statement best describes what a data model does?",o:["It stores the final employee values entered by HR users","It defines the structure, properties, and relationships of data elements","It approves employee transactions before they become active","It controls which user groups receive system notifications"],c:1,e:"Data models define structure, properties, and relationships of data elements."},
+    {q:"A consultant wants the \"Place of Birth\" field to appear as \"City of Birth\" in the instance. Which data model capability is being used?",o:["Defining a custom label","Assigning a picklist value","Creating a Foundation Object relationship","Uploading a country-specific DTD"],c:0,e:"Relabeling a field is a custom label change."},
+    {q:"A field exists in the data model, but the customer does not want users to see it. What is the recommended configuration approach?",o:["Delete the field from the XML immediately","Remove the related DTD entry first","Convert the field into a Foundation Object","Hide the field by changing its visibility"],c:3,e:"SAP recommends hiding the field rather than deleting it."},
+    {q:"Why must XML data model changes follow the Data Type Definition?",o:["The DTD stores employee data values used by People Profile","The DTD controls which users can edit fields in the UI","The DTD defines which elements, fields, and attributes are valid","The DTD replaces Provisioning during implementation"],c:2,e:"The DTD defines what elements, fields, and attributes are valid."},
+    {q:"Which change is clearly listed as something data model configuration can control?",o:["The order in which fields appear in the instance","The approval path for workflow routing","The employee values stored in job records","The permission group assigned to a manager"],c:0,e:"Data model configuration can set field order in the instance."},
+    {q:"A customer needs a field to use predefined selectable values instead of free text. Which data model setting is relevant?",o:["Field visibility","Foundation Object relationship","Field order","Picklist assignment"],c:3,e:"Picklist assignment provides predefined selectable values."},
+    {q:"Which statement best describes the Succession Data Model?",o:["It defines the information structure displayed in People Profile","It stores country-specific location address formats","It manages objects moved to Metadata Framework","It contains payroll-specific corporate structures"],c:0,e:"The Succession Data Model defines the People Profile information structure."},
+    {q:"Within the Succession Data Model, which element type is most relevant for Employee Central configuration?",o:["Workflow element","Picklist element","HRIS element","Permission element"],c:2,e:"HRIS element is most relevant for EC configuration."},
+    {q:"Which pair correctly represents the two employee information types defined by HRIS elements?",o:["Person data and employment data","Corporate data and permission data","Workflow data and routing data","Talent data and learning data"],c:0,e:"HRIS elements define person data and employment data."},
+    {q:"Which example best fits employment data?",o:["Home address","Date of birth","National identification number","Job classification"],c:3,e:"Job classification is work-related = employment data."},
+    {q:"Which example best fits person data?",o:["Pay range","Home address","Salary","Job title"],c:1,e:"Home address is personal details = person data."},
+    {q:"Why would the Country-Specific Succession Data Model be customized?",o:["To move Legal Entity into Metadata Framework","To replace the Succession Data Model after upload","To support regional requirements such as EEO, FLSA, or national ID formats","To define the relationship between Location and Pay Range"],c:2,e:"It supports regional differences like EEO, FLSA, national ID formats."},
+    {q:"During implementation, when are the Succession and Country-Specific Succession Data Models initially uploaded?",o:["After the Corporate Data Models are uploaded, using Provisioning","Before the Corporate Data Models are uploaded, using Admin Center","During People Profile setup, using Configure Object Definitions","During permissions setup, using Manage Permission Roles"],c:0,e:"They are uploaded in Provisioning after Corporate Data Models."},
+    {q:"Which feature helps protect configuration work and track changes for Succession Data Models?",o:["Field ordering","Role-Based Permissions","Picklist assignment","Backup, restore, and version comments"],c:3,e:"Backup, restore, and version comments protect and track changes."},
+    {q:"Which action is possible for previous versions of the Succession Data Model?",o:["Updating employee values directly inside the old version","Converting the old version into a Corporate Data Model","Downloading previous versions for review","Assigning previous versions to permission groups"],c:2,e:"Previous versions can be viewed and downloaded."},
+    {q:"Which statement correctly describes download/import access for Succession and Country-Specific Succession Data Models?",o:["They can be imported and downloaded only in Admin Center","They can be downloaded in Admin Center, but importing is restricted to Provisioning","They can be imported through Configure Object Definitions","They can be imported through Import/Export Corporate Data Model tools"],c:1,e:"Download in Admin Center; import only in Provisioning."},
+    {q:"What does the Corporate Data Model define?",o:["Person data such as date of birth and national ID","HRIS elements displayed in People Profile","Permission access for self-service users","Corporate structures such as Location and Pay Range"],c:3,e:"Corporate Data Model defines structures like Location and Pay Range."},
+    {q:"Which objects are described as having moved from the Corporate Data Model to Metadata Framework?",o:["Legal Entity, Business Unit, and Division","Location, Pay Range, and Country-Specific Fields","Date of Birth, National ID, and Home Address","Job Classification, Salary, and Compensation"],c:0,e:"Legal Entity, Business Unit, and Division moved to MDF."},
+    {q:"How are objects moved to Metadata Framework managed?",o:["By editing country-specific-fields.dtd","By uploading the Succession Data Model","Through Configure Object Definitions in Admin Center","Through Employee Profile field comments"],c:2,e:"MDF objects are managed through Configure Object Definitions."},
+    {q:"Which category is listed as one of the four main Corporate Data categories?",o:["Person-Related","Pay-Related","Permission-Related","Workflow-Related"],c:1,e:"Categories: Organization-Related, Pay-Related, Job-Related, Others."},
+    {q:"Why can corporate data also require country-specific configuration?",o:["Some corporate objects may have country-specific field formats","Corporate objects store personal identity documents","Country-specific configuration replaces global corporate objects","Country-specific configuration removes the need for XML validation"],c:0,e:"Example: different address formats for Location by country."},
+    {q:"Which example best illustrates Country-Specific Corporate Data Model usage?",o:["Relabeling Place of Birth as City of Birth","Adding comments to a Succession Data Model version","Displaying employment data in People Profile","Defining different address formats for Location by country"],c:3,e:"Location address formats by country is a clear example."},
+    {q:"Which statement correctly describes Corporate and Country-Specific Corporate Data Model import/export after initial implementation?",o:["They can be handled through Provisioning or Admin Center tools","They can be downloaded in Admin Center but imported only in Provisioning","They can be managed through Manage Permission Roles","They can be changed through self-service transactions"],c:0,e:"After implementation, use Provisioning or Admin Center tools."},
+    {q:"For real implementation projects, where should standard Data Models and DTDs be downloaded from?",o:["People Profile","SAP Download Center","Manage Business Configuration","Import Employee Data"],c:1,e:"Standard Data Models and DTDs come from SAP Download Center."},
+    {q:"Why is a data model linked to a DTD during local validation?",o:["So the data model can read the rules used to validate its XML structure","So the system can assign Role-Based Permissions automatically","So employee values can be imported together with the model","So Foundation Objects can be moved into Metadata Framework"],c:0,e:"Linking to DTD allows reading validation rules for the XML."},
+    {q:"Which DTD pairing is correct?",o:["Corporate Data Model → country-specific-fields.dtd","Succession Data Model → corporate-datamodel.dtd","Country-Specific Succession Data Model → sf-form.dtd","Corporate Data Model → corporate-datamodel.dtd"],c:3,e:"Corporate Data Model pairs with corporate-datamodel.dtd."},
+    {q:"When setting up Employee Central, why are picklists created?",o:["To give users controlled selectable values in fields","To replace role-based permissions in employee records","To store employee history for reporting purposes","To define profile sections and background images"],c:0,e:"Picklists present selectable options in dropdown menus."},
+    {q:"A field should show a dropdown list instead of letting users type any value. Which configuration object is most relevant?",o:["Profile completion reminder","Picklist","Background image setting","Rating data setting"],c:1,e:"A picklist provides selectable dropdown values."},
+    {q:"Where can the Employee Central Master Picklist file be downloaded from?",o:["Configure People Profile","Action Search","SAP Software Download Center","Check Tool"],c:2,e:"Master Picklist file is from SAP Software Download Center."},
+    {q:"In the course practice environment, what is true about picklists?",o:["The Master Picklist must be imported before any exercise","No picklist setup is provided in the environment","Picklists are handled through Configure People Profile","Several picklists are already set up, and a simplified file is included"],c:3,e:"The practice environment already has picklists and a simplified file."},
+    {q:"Which statement best describes the focus of the picklist section?",o:["It focuses on picklists used for Employee Central setup","It explains the full Picklist Center topic in depth","It replaces the need to study picklists in platform training","It covers profile section labels and edit dialogs"],c:0,e:"The section focuses on picklists for EC setup specifically."},
+    {q:"The Master Picklist MDF zip file includes which type of values?",o:["Profile header fields","HRIS, miscellaneous, and delta picklist values","Workflow approvers and contributors","Section, subsection, and block labels"],c:1,e:"It includes HRIS, miscellaneous, and delta picklist values."},
+    {q:"Which picklist value category is used in Employee Central?",o:["HRIS Picklist values","Miscellaneous Picklist values","Delta Picklist values","Rating Picklist values"],c:0,e:"HRIS Picklist values are used in Employee Central."},
+    {q:"Which picklist value category is used in talent modules?",o:["HRIS Picklist values","Miscellaneous Picklist values","Delta Picklist values","Country-specific HRIS values"],c:1,e:"Miscellaneous Picklist values are for talent modules."},
+    {q:"What are Delta Picklist values?",o:["Values used for People Profile background images","Values imported before picklists are created","Newly introduced picklist values from the latest enhancement release","Existing values that must be removed before full purge"],c:2,e:"Delta = newly introduced values from the latest release."},
+    {q:"A consultant downloads the Master Picklist zip file and expects it to contain both picklists and picklist values. What is the issue with that assumption?",o:["The file contains picklist values, not the picklists themselves","The file contains profile sections, not picklist values","The file contains talent permissions, not Employee Central values","The file contains only delta values for one country"],c:0,e:"The zip contains values only, not the picklists themselves."},
+    {q:"Before importing picklist values, what should be prepared separately?",o:["A background image library","A profile completion reminder","A picklist import file","A rating data configuration"],c:2,e:"Create a separate picklist import file before importing values."},
+    {q:"Why might the downloaded Master Picklist file need adjustment before import?",o:["It may include values for many countries, not just the implementation scope","It imports profile sections that must be renamed first","It is used only when People Profile is disabled","It does not support Employee Central setup"],c:0,e:"The file may include values for many countries beyond your scope."},
+    {q:"Which import method supports full purge for picklists?",o:["Zip import","Edit Dialog","Configure People Profile","Check Tool"],c:0,e:"Zip import supports full purge."},
+    {q:"Which import method supports both incremental and full purge?",o:["Action Search import","CSV import","Background image import","Profile section import"],c:1,e:"CSV import supports both incremental and full purge."},
+    {q:"Why should duplicate picklists or values be handled carefully before import?",o:["Duplicate entries may already exist in an Employee Central-enabled system","Duplicate values are required for country-specific edit screens","Duplicate values activate profile completion reminders","Duplicate picklists are needed for rating data settings"],c:0,e:"Duplicates may already exist in an EC-enabled system."},
+    {q:"When is it more acceptable to import picklists or values that already exist?",o:["When using a full purge scenario","When configuring introductory text","When changing People Profile labels","When arranging field order in Edit Dialog"],c:0,e:"Only import existing values with full purge."},
+    {q:"What does the Check Tool help identify in this context?",o:["Missing profile background images","Invalid picklist references in personal and employment elements","Incorrect profile completion reminder timing","Missing section labels in Configure People Profile"],c:1,e:"Check Tool finds invalid picklist references."},
+    {q:"Which statement best describes the Employee Central People Profile overview?",o:["It shows the experience from employee, manager, HR, and system administrator perspectives","It replaces picklist imports during initial setup","It controls the download of the Master Picklist file","It validates invalid references in personal and employment elements"],c:0,e:"People Profile overview shows multiple user perspectives."},
+    {q:"What is the main purpose of Configure People Profile?",o:["To import HRIS picklist values","To upload Data Models in Provisioning","To add and organize profile sections, subsections, and information blocks","To download country-specific picklist files"],c:2,e:"Configure People Profile organizes sections, subsections, and blocks."},
+    {q:"Which description best fits the Configure People Profile tool?",o:["A drag-and-drop interface for profile layout configuration","A spreadsheet for maintaining picklist values","A validation tool for invalid picklist references","A Provisioning page for uploading Data Models"],c:0,e:"It's a drag-and-drop interface for layout configuration."},
+    {q:"How do you access Configure People Profile?",o:["Through the Master Picklist MDF zip file","Through Action Search","Through the Check Tool result page","Through CSV import"],c:1,e:"Navigate using Action Search."},
+    {q:"Which item can be customized in Configure People Profile?",o:["Section and subsection labels","Master Picklist file size","Zip import purge behavior","HRIS Picklist category"],c:0,e:"Section and subsection labels are customizable."},
+    {q:"Which general setting is mentioned as configurable in Configure People Profile?",o:["Introductory text or video","Picklist duplicate removal","Delta picklist generation","Corporate Data Model import"],c:0,e:"Introductory text or video is a configurable general setting."},
+    {q:"Which People Profile setting relates to visual presentation?",o:["Background images","HRIS picklist values","CSV full purge","Picklist reference validation"],c:0,e:"Background images relate to visual presentation."},
+    {q:"Which option is part of People Profile general settings rather than picklist setup?",o:["Profile completion reminders","HRIS Picklist values","Delta Picklist values","Separate picklist import file"],c:0,e:"Profile completion reminders are a People Profile general setting."},
+    {q:"What can be arranged through People Profile Edit Field Configuration?",o:["The order of fields in the edit screen for supported sections","The order of countries in the Master Picklist file","The sequence of Check Tool validations","The order of picklist import files"],c:0,e:"Edit Field Configuration arranges field order in the edit screen."},
+    {q:"Which sections are given as examples where field order can be arranged in the edit screen?",o:["Personal Information and Job Information","Background Images and Rating Data","HRIS Values and Delta Values","Picklists and Picklist Values"],c:0,e:"Personal Information and Job Information are the examples."},
+    {q:"Why might you choose a country in People Profile Edit Field Configuration?",o:["To rearrange country-specific fields within a block","To select which countries are included in the Master Picklist zip","To validate country-specific picklist references in Check Tool","To decide whether CSV import uses incremental or full purge"],c:0,e:"Choosing a country lets you rearrange country-specific fields."},
+    {q:"Which link is selected to set fields in People Profile Edit Field Configuration?",o:["Edit Dialog","Import Values","Check References","Download Master Picklist"],c:0,e:"Edit Dialog is the relevant option for arranging fields."},
+    {q:"A consultant wants to change what appears in the People Profile layout and separately import dropdown values used by EC fields. Which pairing is most accurate?",o:["Configure People Profile for layout; picklist import for selectable field values","Check Tool for layout; Configure People Profile for picklist values","CSV import for layout; Edit Dialog for picklist values","Master Picklist file for layout; background images for dropdown values"],c:0,e:"Configure People Profile = layout. Picklist import = dropdown values."}
+];
+
+const QUIZ_SIZE = 10;
+
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function prepareQuiz() {
+    const picked = shuffle(BANK).slice(0, QUIZ_SIZE);
+    return picked.map(q => {
+        const correctText = q.o[q.c];
+        const shuffled = shuffle(q.o);
+        return { q: q.q, o: shuffled, c: shuffled.indexOf(correctText), e: q.e };
+    });
+}
+
+let questions = [], current = 0, score = 0, answers = [];
+
+function renderStart() {
+    document.getElementById('app').innerHTML = `
+        <div class="start-screen">
+            <h1>🎯 EC Knowledge Quiz</h1>
+            <p>10 random questions from a bank of 90.<br>
+            Questions & answer positions shuffle every time.<br>
+            No patterns. No cheating. Pure knowledge.</p>
+            <button class="start-btn" onclick="startQuiz()">Start Quiz</button>
+        </div>`;
+}
+
+function startQuiz() {
+    questions = prepareQuiz();
+    current = 0; score = 0; answers = [];
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const q = questions[current];
+    const letters = ['A','B','C','D'];
+    const pct = (current / questions.length) * 100;
+    document.getElementById('app').innerHTML = `
+        <div class="header"><h1>EC Knowledge Quiz</h1></div>
+        <div class="score-bar">
+            <span>Question <strong>${current+1}</strong> / ${questions.length}</span>
+            <span>Score: <span class="score-num">${score}</span></span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="question-card">
+            <div class="question-num">Question ${current+1}</div>
+            <div class="question-text">${q.q}</div>
+            <div class="options">
+                ${q.o.map((opt,i)=>`<button class="option-btn" onclick="pick(${i})" id="opt-${i}"><strong>${letters[i]}.</strong> ${opt}</button>`).join('')}
+            </div>
+            <div class="explanation" id="expl">${q.e}</div>
+        </div>
+        <button class="next-btn" id="nxt" onclick="next()">${current<questions.length-1?'Next Question →':'See Results 🏆'}</button>`;
+}
+
+function pick(i) {
+    const q = questions[current];
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => b.classList.add('disabled'));
+    if (i === q.c) { btns[i].classList.add('correct'); score++; }
+    else { btns[i].classList.add('wrong'); btns[q.c].classList.add('show-correct'); }
+    answers.push({ question: q.q, yours: q.o[i], correct: q.o[q.c], ok: i===q.c, e: q.e });
+    document.getElementById('expl').classList.add('show');
+    document.getElementById('nxt').classList.add('show');
+}
+
+function next() {
+    current++;
+    if (current < questions.length) renderQuestion();
+    else renderResults();
+}
+
+function renderResults() {
+    const pct = Math.round((score/questions.length)*100);
+    let msg = pct>=90?'🌟 Outstanding!':pct>=70?'👍 Great job!':pct>=50?'📚 Keep studying!':'💪 You\'ll get there!';
+    document.getElementById('app').innerHTML = `
+        <div class="question-card results-card">
+            <h2>Quiz Complete!</h2>
+            <div class="results-score">${score} / ${questions.length}</div>
+            <div class="results-message">${pct}% — ${msg}</div>
+            <div class="results-buttons">
+                <button class="btn-primary" onclick="startQuiz()">🔄 Play Again</button>
+                <button class="btn-secondary" onclick="showReview()">📋 Review Answers</button>
+            </div>
+        </div>`;
+}
+
+function showReview() {
+    let h = `<div class="header"><h1>📋 Answer Review</h1><p>Score: ${score} / ${questions.length}</p></div><div class="review-section">`;
+    answers.forEach((a,i) => {
+        h += `<div class="review-item ${a.ok?'was-correct':'was-wrong'}">
+            <div class="review-q">${i+1}. ${a.question}</div>
+            <div class="review-answer">✅ ${a.correct}</div>
+            ${!a.ok?`<div class="review-yours">❌ Your answer: ${a.yours}</div>`:''}
+            <div class="review-explanation">${a.e}</div>
+        </div>`;
+    });
+    h += `</div>
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px;">
+            <button class="btn-primary" style="padding:16px;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#e94560,#f5a623);color:#fff;" onclick="startQuiz()">🔄 Play Again</button>
+            <button class="btn-secondary" style="padding:16px;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.2);color:#fff;" onclick="renderStart()">🏠 Home</button>
+        </div>`;
+    document.getElementById('app').innerHTML = h;
+}
+
+renderStart();
+</script>
+</body>
+</html>
